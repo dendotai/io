@@ -5,7 +5,9 @@ A release is a `dev` → `main` pull request. Its merge builds, signs, and notar
 ## The flow
 
 - Feature pull requests merge into `dev`. The `commitlint` job in `.github/workflows/test.yml` checks that each commit of a pull request has a conventional prefix (`feat:`, `fix:`, `chore:`, …). It runs on the release pull request too, because a squash merge writes the pull request title as the commit, and nothing checks the title.
-- To release, open a pull request from `dev` into `main` titled `Release TBD`, with a `## What's Changed` list of the commits it brings.
+- Release only when `dev` holds a change users get. A release with only `docs:` or `chore:` commits waits for a `feat:` or `fix:`, because each release builds, signs and notarizes the app, and the update feed then offers users a new version that changes nothing.
+- To release, open a **draft** pull request from `dev` into `main` titled `Release TBD`, with a `## What's Changed` list of the commits it brings.
+- Read the docs against it: `README.md` and every file in `docs/` except `docs/adr/`. Check them against the commits in `## What's Changed` and against the version the PR's `semantic-release-dry-run` job logs (`The next release version is 0.5.0`). Push each fix to `dev`, where it joins the pull request, then mark it ready.
 - Merge it with a **merge commit**. A squash merge turns the pull request title into the one commit semantic-release reads, and `Release TBD` carries no prefix.
 - The push to `main` runs `.github/workflows/release.yml`. Its `Release` step runs semantic-release, which reads the commits since the last tag and picks the version.
 - semantic-release's prepare step runs `scripts/build-release.sh`, which writes `dist/io.zip` and `dist/appcast.xml`. A failure there stops the run before the tag, so nothing is published.
@@ -17,14 +19,14 @@ A release is a `dev` → `main` pull request. Its merge builds, signs, and notar
 
 ## Which prefix raises which part
 
-| Commits since the last tag                      | Release             |
-| ----------------------------------------------- | ------------------- |
-| a `fix:`                                        | `v0.1.0` → `v0.1.1` |
-| a `feat:`                                       | `v0.1.1` → `v0.2.0` |
-| `BREAKING CHANGE:` in the body                  | `v0.2.0` → `v1.0.0` |
-| only `chore:`, `docs:`, `test:`, `perf:`, …     | no release          |
+| Commits since the last tag                              | Release             |
+| ------------------------------------------------------- | ------------------- |
+| a `fix:`, a `perf:` or a `docs:`                        | `v0.1.0` → `v0.1.1` |
+| a `feat:`                                               | `v0.1.1` → `v0.2.0` |
+| a `!` after any type, or `BREAKING CHANGE:` in the body | `v0.2.0` → `v1.0.0` |
+| only `chore:`, `test:`, `refactor:`, `ci:`, `build:`, … | no release          |
 
-A `!` after the type raises nothing, because semantic-release's default preset does not read it.
+The rules are the `conventionalcommits` preset, which reads the `!`, with semantic-release's default rules plus one rule in `release.releaseRules`: `docs` releases a patch. `release.presetConfig.types` lists the types the release notes show, `docs` among them, so a docs release has notes. `preset`, `presetConfig` and `releaseRules` sit at the root of `release` in `package.json`. The preset package is in `.github/package.json` next to semantic-release, which loads it from there. The release jobs take Node from `.node-version`.
 
 The tag `v0.0.0` on the commit before the first release makes that release `v0.1.0`, because semantic-release starts at `1.0.0` in a repo with no tag.
 
