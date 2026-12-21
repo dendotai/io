@@ -63,6 +63,11 @@ A security advisory for a pinned version reaches the maintainers as an update PR
 - **Until a tool turns an alert into an issue,** the weekly Renovate run is the signal: Renovate reads the repo's alerts and opens a `[SECURITY]` update PR.
 - **A dependency's own advisory list:** GitHub raises an alert only for an advisory it has reviewed, so the scheduled `dependency-submission` run reads the lists in "Advisory lists read weekly", up to 7 days after an advisory is published.
 
+### One-time repository setup for advisories
+
+- Turn on the dependency graph and Dependabot alerts, because the submission API refuses a snapshot while they are off: `bun setup/github-repo-settings.mjs` turns them on ([setup/README.md](../../setup/README.md#repo-settings)).
+- Create the labels the advisory issues take, when the repository lacks them: `gh label create p0 --description "Critical"`, `gh label create p1 --description "High"`, and `gh label create bug`.
+
 ## Version pins with no advisory source
 
 These pins are left out of the snapshot, because GitHub keeps no advisories for them:

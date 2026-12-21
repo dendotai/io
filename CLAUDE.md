@@ -1,6 +1,6 @@
 ## Conventions
 
-Every commit message takes a conventional prefix (`feat:`, `fix:`, `chore:`, …). The prefixes set the release version when `dev` merges into `main` (`RELEASING.md`).
+Every commit message takes a conventional prefix (`feat:`, `fix:`, `chore:`, …). The prefixes set the release version when `dev` merges into `main`. The release flow is in `RELEASING.md`, the docs read before a release PR is marked ready included.
 
 Feature branches open PRs into `dev`, which squash; `dev` merges into `main` for a release.
 
@@ -31,6 +31,12 @@ A new top-level directory with tests adds itself to the `test:root` script in `p
 ## Comments
 
 A comment earns its place by adding something the code can't say itself: a reason, a constraint, a deliberate divergence. One that restates the code, or a reason already plain from the code, is left out.
+
+## Tests
+
+Fixture people are `Ada` / `ada@example.com`: reuse that identity wherever a test needs a named user.
+
+A test run uses parallelism: first where it costs nothing (a flag, a config option, such as `--parallel` on `bun test` in `test:root`), then through changes in order of increasing cost.
 
 ## Commands
 

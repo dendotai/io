@@ -22,3 +22,13 @@ It sets:
 - Secret scanning with push protection, private vulnerability reporting, and CodeQL default setup. A made-up secret in test code raises no alert, because [`.github/secret_scanning.yml`](../.github/secret_scanning.yml) keeps scanning off test source files.
 
 It reports an About box with no description or topics, and never writes them: they are filled once by hand, with `gh repo edit`.
+
+One step has no API: on the repo page, open the gear next to About and untick Packages and Deployments. It is done once, in a browser signed in as a repo admin.
+
+## Assignee of the issues and PRs workflows open
+
+Each issue and PR a workflow opens (an advisory, a missed version pin, Renovate's updates) is assigned to the login in the organization variable `WORKFLOW_DEFAULT_ASSIGNEE`. With no value, they open with no assignee. With a login GitHub cannot assign, a `gh issue create` step opens the issue, then fails and names the login.
+
+```bash
+gh variable set WORKFLOW_DEFAULT_ASSIGNEE --org <org> --visibility all --body <login>
+```
