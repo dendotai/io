@@ -12,6 +12,7 @@ concurrency:
 jobs:
   release:
     runs-on: xcode-27
+    timeout-minutes: 60
     # Holds the signing, notarization, and update signing secrets, and only `main` can read it.
     environment: prod
     permissions:

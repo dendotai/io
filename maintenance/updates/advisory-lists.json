@@ -1,1 +1,4 @@
-[{ "depName": "sparkle-project/Sparkle", "source": "github" }]
+[
+  { "depName": "sparkle-project/Sparkle", "source": "github" },
+  { "depName": "bun", "repo": "oven-sh/bun", "source": "github" }
+]

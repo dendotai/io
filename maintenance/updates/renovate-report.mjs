@@ -1,4 +1,4 @@
-// Read Renovate's report, the file it writes with `reportType: file` (https://docs.renovatebot.com/self-hosted-configuration/#reporttype), and the pin list, for the scripts in this folder.
+// Read Renovate's report, the file it writes with `reportType: file` (https://docs.renovatebot.com/self-hosted-configuration/#reporttype), and name the places in the pin list, for the scripts in this folder.
 
 import { readFileSync } from "node:fs";
 
@@ -11,7 +11,7 @@ export const fail = (message) => {
   process.exit(1);
 };
 
-/** @returns {Record<string, { packageFile: string, deps: { depName: string, packageName?: string, datasource?: string, depType?: string, currentValue?: string }[] }[]>} the package files Renovate found, by manager */
+/** @returns {Record<string, { packageFile: string, deps: { depName: string, packageName?: string, datasource?: string, depType?: string, currentValue?: string, skipReason?: string }[] }[]>} the package files Renovate found, by manager, each named from the repo root */
 export const readPackageFiles = (reportPath) => {
   let report;
   try {

@@ -22,6 +22,7 @@ jobs:
   close-finished-tracking-parents:
     if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -44,12 +45,13 @@ jobs:
     needs: close-finished-tracking-parents
     if: ${{ always() && (github.event_name == 'issues' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for label in needs-triage needs-info ready-for-agent ready-for-human tracking in-progress needs-human in-review; do
+          for label in needs-triage needs-info ready-for-agent tracking in-progress needs-human in-review; do
             gh issue list --repo "$REPO" --state closed --label "$label" \
               --limit 500 --json number --jq '.[].number' |
               while read -r number; do

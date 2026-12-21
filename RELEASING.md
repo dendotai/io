@@ -4,8 +4,8 @@ A release is a `dev` → `main` pull request. Its merge builds, signs, and notar
 
 ## The flow
 
-- Feature pull requests merge into `dev`. The `commitlint` job in `.github/workflows/test.yml` checks that each commit of a pull request has a conventional prefix (`feat:`, `fix:`, `chore:`, …). It runs on the release pull request too, because a squash merge writes the pull request title as the commit, and nothing checks the title.
-- Release only when `dev` holds a change users get. A release with only `docs:` or `chore:` commits waits for a `feat:` or `fix:`, because each release builds, signs and notarizes the app, and the update feed then offers users a new version that changes nothing.
+- Feature pull requests squash into `dev`, so each lands as one commit titled with the PR title. The `commitlint` job in `.github/workflows/commits.yml` checks that each of their commits, and the PR title, has a conventional prefix (`feat:`, `fix:`, `chore:`, …). It does not run on the release pull request, whose commits passed it on their way into `dev`.
+- Release only when `dev` holds a change users get.
 - To release, open a **draft** pull request from `dev` into `main` titled `Release TBD`, with a `## What's Changed` list of the commits it brings.
 - Read the docs against it: `README.md` and every file in `docs/` except `docs/adr/`. Check them against the commits in `## What's Changed` and against the version the PR's `semantic-release-dry-run` job logs (`The next release version is 0.5.0`). Push each fix to `dev`, where it joins the pull request, then mark it ready.
 - Merge it with a **merge commit**. A squash merge turns the pull request title into the one commit semantic-release reads, and `Release TBD` carries no prefix.
@@ -21,12 +21,12 @@ A release is a `dev` → `main` pull request. Its merge builds, signs, and notar
 
 | Commits since the last tag                              | Release             |
 | ------------------------------------------------------- | ------------------- |
-| a `fix:`, a `perf:` or a `docs:`                        | `v0.1.0` → `v0.1.1` |
+| a `fix:` or a `perf:`                                   | `v0.1.0` → `v0.1.1` |
 | a `feat:`                                               | `v0.1.1` → `v0.2.0` |
 | a `!` after any type, or `BREAKING CHANGE:` in the body | `v0.2.0` → `v1.0.0` |
-| only `chore:`, `test:`, `refactor:`, `ci:`, `build:`, … | no release          |
+| only `docs:`, `chore:`, `test:`, `refactor:`, `ci:`, …  | no release          |
 
-The rules are the `conventionalcommits` preset, which reads the `!`, with semantic-release's default rules plus one rule in `release.releaseRules`: `docs` releases a patch. `release.presetConfig.types` lists the types the release notes show, `docs` among them, so a docs release has notes. `preset`, `presetConfig` and `releaseRules` sit at the root of `release` in `package.json`. The preset package is in `.github/package.json` next to semantic-release, which loads it from there. The release jobs take Node from `.node-version`.
+The rules are the `conventionalcommits` preset, which reads the `!`, with semantic-release's default rules. A `docs:` commit releases nothing, because each release builds, signs and notarizes the app, and the update feed would then offer users a new version that changes nothing. `release.presetConfig.types` lists the types the release notes show, `docs` among them, so the next release's notes list the docs commits since the last tag. `preset` and `presetConfig` sit at the root of `release` in `package.json`. The preset package is in `.github/package.json` next to semantic-release, which loads it from there. The release jobs take Node from `.node-version`.
 
 The tag `v0.0.0` on the commit before the first release makes that release `v0.1.0`, because semantic-release starts at `1.0.0` in a repo with no tag.
 
@@ -44,14 +44,14 @@ A failed upload leaves a pushed tag and a draft release, and a rerun finds no ne
 
 The `prod` GitHub environment holds them, and only `main` can read it.
 
-| Secret                                 | Holds                                         |
-| -------------------------------------- | --------------------------------------------- |
-| `DEVELOPER_ID_APPLICATION_CERTIFICATE` | base64 of the Developer ID `.p12` file        |
-| `DEVELOPER_ID_APPLICATION_PASSWORD`    | the password of that file                     |
-| `ASC_KEY`                              | text of the App Store Connect API `.p8` file  |
-| `ASC_KEY_ID`                           | the ID of that key                            |
-| `ASC_ISSUER_ID`                        | the issuer ID of that key                     |
-| `SPARKLE_EDDSA_PRIVATE_KEY`            | the private key that signs updates            |
+| Secret                                 | Holds                                        |
+| -------------------------------------- | -------------------------------------------- |
+| `DEVELOPER_ID_APPLICATION_CERTIFICATE` | base64 of the Developer ID `.p12` file       |
+| `DEVELOPER_ID_APPLICATION_PASSWORD`    | the password of that file                    |
+| `ASC_KEY`                              | text of the App Store Connect API `.p8` file |
+| `ASC_KEY_ID`                           | the ID of that key                           |
+| `ASC_ISSUER_ID`                        | the issuer ID of that key                    |
+| `SPARKLE_EDDSA_PRIVATE_KEY`            | the private key that signs updates           |
 
 The public half of the EdDSA key is `SUPublicEDKey` in `io/Info.plist`. A new key pair locks out every installed app, because an installed app accepts only updates signed with the key it shipped with.
 

@@ -9,3 +9,6 @@ build/
 dist/
 node_modules/
 .tools/
+
+# Claude Code worktree checkouts, one per agent session
+.claude/worktrees/

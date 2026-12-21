@@ -12,28 +12,53 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-const pins = [{ file: "deps/Package.resolved", depName: "acme/widget" }];
+const pins = [
+  { file: "packages/api/e2e/CONVEX_LOCAL_BACKEND_VERSION", depName: "convex-local-backend" },
+  { file: ".github/workflows/deploy.yml", depName: "semantic-release" },
+];
 
 const files = {
   "package.json": JSON.stringify({ devDependencies: { typescript: "5.9.3" } }),
-  "deps/Package.resolved": "{}",
-  ".github/workflows/test.yml": "jobs:\n  test:\n    runs-on: ubuntu-24.04\n",
-};
-
-const found = {
-  bun: [{ packageFile: "package.json", deps: [] }],
-  "github-actions": [{ packageFile: ".github/workflows/test.yml", deps: [] }],
-  regex: [{ packageFile: "deps/Package.resolved", deps: [{ depName: "acme/widget" }] }],
+  "bun.lock": "{}",
+  "packages/api/package.json": JSON.stringify({ dependencies: { convex: "1.0.0" } }),
+  "packages/api/e2e/CONVEX_LOCAL_BACKEND_VERSION": "precompiled-2026-10-10-bb95347\n",
+  ".github/workflows/deploy.yml":
+    "jobs:\n  deploy:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: bunx semantic-release@25.0.9\n",
 };
 
 // The report shape Renovate writes with `reportType: file`: per repository, the package files each manager found.
-const report = (packageFiles) => ({
-  repositories: { "acme/acme": { packageFiles } },
-});
+function report(packageFiles) {
+  return {
+    problems: [],
+    repositories: { "acme/acme-com": { problems: [], branches: [], packageFiles } },
+  };
+}
 
-function check({ list = pins, packageFiles = found } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "check-renovate-test-"));
-  for (const [path, content] of Object.entries(files)) {
+const found = {
+  bun: [
+    { packageFile: "package.json", deps: [] },
+    { packageFile: "packages/api/package.json", deps: [] },
+  ],
+  "github-actions": [{ packageFile: ".github/workflows/deploy.yml", deps: [] }],
+  regex: [
+    {
+      packageFile: "packages/api/e2e/CONVEX_LOCAL_BACKEND_VERSION",
+      deps: [{ depName: "convex-local-backend" }],
+    },
+    { packageFile: ".github/workflows/deploy.yml", deps: [{ depName: "semantic-release" }] },
+  ],
+};
+
+function check({
+  tree = files,
+  list = pins,
+  packageFiles = found,
+  reportFile = report(packageFiles),
+  folder = "",
+} = {}) {
+  const repo = mkdtempSync(join(tmpdir(), "check-renovate-test-"));
+  const dir = join(repo, folder);
+  for (const [path, content] of Object.entries(tree)) {
     mkdirSync(join(dir, dirname(path)), { recursive: true });
     writeFileSync(join(dir, path), content);
   }
@@ -41,47 +66,105 @@ function check({ list = pins, packageFiles = found } = {}) {
   writeFileSync(join(dir, "maintenance/updates/renovate-pins.json"), JSON.stringify(list));
   for (const script of ["check-renovate.mjs", "renovate-report.mjs"])
     copyFileSync(join(import.meta.dir, script), join(dir, "maintenance/updates", script));
-  spawnSync("git", ["init", "-q"], { cwd: dir });
-  spawnSync("git", ["add", "."], { cwd: dir });
-  writeFileSync(join(dir, "report.json"), JSON.stringify(report(packageFiles)));
+  spawnSync("git", ["init", "-q"], { cwd: repo });
+  spawnSync("git", ["add", "."], { cwd: repo });
+  const reportPath = join(dir, "renovate-report.json");
+  if (reportFile) writeFileSync(reportPath, JSON.stringify(reportFile));
+  const unlistedPath = join(dir, "unlisted-pins.json");
   const run = spawnSync(
     "bun",
-    ["maintenance/updates/check-renovate.mjs", "report.json", "unlisted-pins.json"],
-    { cwd: dir, encoding: "utf8" },
+    ["maintenance/updates/check-renovate.mjs", reportPath, unlistedPath],
+    {
+      cwd: dir,
+      encoding: "utf8",
+    },
   );
-  const unlistedPath = join(dir, "unlisted-pins.json");
-  const unlisted = existsSync(unlistedPath)
-    ? JSON.parse(readFileSync(unlistedPath, "utf8"))
-    : undefined;
-  rmSync(dir, { recursive: true });
+  const unlisted = existsSync(unlistedPath) ? JSON.parse(readFileSync(unlistedPath, "utf8")) : null;
+  rmSync(repo, { recursive: true });
   return { status: run.status, output: run.stdout + run.stderr, unlisted };
 }
 
 describe("check-renovate", () => {
-  test("passes silently and writes no unlisted pin when the list matches the report", () => {
-    expect(check()).toEqual({ status: 0, output: "", unlisted: [] });
+  test("passes silently when Renovate found every listed place and every package file", () => {
+    expect(check()).toEqual({ status: 0, output: "", unlisted: null });
   });
 
-  test("passes and writes each pin the list lacks, for the PR that adds it", () => {
-    const extra = { packageFile: "deps/project.pbxproj", deps: [{ depName: "acme/widget" }] };
-    const result = check({ packageFiles: { ...found, regex: [...found.regex, extra] } });
-    expect(result).toEqual({
+  test("fails, naming the place, when Renovate did not find a listed version pin", () => {
+    const result = check({ packageFiles: { ...found, regex: found.regex.slice(0, 1) } });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("semantic-release in .github/workflows/deploy.yml");
+  });
+
+  test("passes, and writes the pin for the PR, when Renovate found a version pin the list misses", () => {
+    expect(check({ list: pins.slice(0, 1) })).toEqual({
       status: 0,
       output: "",
-      unlisted: [{ file: "deps/project.pbxproj", depName: "acme/widget" }],
+      unlisted: [{ file: ".github/workflows/deploy.yml", depName: "semantic-release" }],
     });
   });
 
-  test("fails, naming the place, when Renovate did not find a listed pin", () => {
-    const result = check({ packageFiles: { ...found, regex: [] } });
+  test("fails, naming the file, when Renovate skipped a package.json or a workflow", () => {
+    const result = check({
+      packageFiles: { ...found, bun: found.bun.slice(0, 1), "github-actions": [] },
+    });
     expect(result.status).toBe(1);
-    expect(result.output).toContain("Renovate did not find acme/widget in deps/Package.resolved");
-    expect(result.unlisted).toEqual([]);
+    expect(result.output).toContain("packages/api/package.json");
+    expect(result.output).toContain(".github/workflows/deploy.yml");
   });
 
-  test("fails when a manager skipped a file", () => {
-    const result = check({ packageFiles: { ...found, bun: [] } });
-    expect(result.status).toBe(1);
-    expect(result.output).toContain("Renovate's bun manager skipped package.json");
+  test("passes when the only files Renovate skipped hold nothing for it to update", () => {
+    const tree = {
+      ...files,
+      "packages/empty/package.json": JSON.stringify({ name: "empty" }),
+      ".github/workflows/hello.yml":
+        "jobs:\n  hello:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n",
+    };
+    expect(check({ tree })).toEqual({ status: 0, output: "", unlisted: null });
   });
+
+  // Renovate runs on the whole repo, so its report names each file from the repo root.
+  test("passes for a project in a subfolder of its repo, whose report names files from the repo root", () => {
+    const inFolder = Object.fromEntries(
+      Object.entries(found).map(([manager, list]) => [
+        manager,
+        list.map((f) => ({ ...f, packageFile: `template/${f.packageFile}` })),
+      ]),
+    );
+    inFolder.bun.push({ packageFile: "package.json", deps: [] });
+    expect(check({ folder: "template", packageFiles: inFolder })).toEqual({
+      status: 0,
+      output: "",
+      unlisted: null,
+    });
+  });
+
+  test("fails, naming the path, when the report file is missing", () => {
+    const result = check({ reportFile: null });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("renovate-report.json");
+  });
+});
+
+// The regex rules in renovate.json, applied to the repo's own files, find exactly the places in renovate-pins.json, so a change that moves a line or adds a rule fails here before a Renovate run.
+test("renovate-pins.json lists every place the regex rules in renovate.json match", () => {
+  const root = join(import.meta.dir, "../..");
+  const { customManagers } = JSON.parse(readFileSync(join(root, "renovate.json"), "utf8"));
+  const tracked = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
+    .stdout.split("\n")
+    .filter(Boolean);
+  const matched = new Set();
+  for (const rule of customManagers.filter((m) => m.customType === "regex")) {
+    const patterns = rule.managerFilePatterns.map((p) => new RegExp(p.slice(1, -1)));
+    for (const file of tracked.filter((f) => patterns.some((p) => p.test(f)))) {
+      const content = readFileSync(join(root, file), "utf8");
+      // A rule names its dependency in `depNameTemplate` or in a `depName` group, and one file can hold several matches.
+      for (const text of rule.matchStrings)
+        for (const match of content.matchAll(new RegExp(text, "g")))
+          matched.add(`${match.groups?.depName ?? rule.depNameTemplate} in ${file}`);
+    }
+  }
+  const listed = JSON.parse(
+    readFileSync(join(root, "maintenance/updates/renovate-pins.json"), "utf8"),
+  );
+  expect([...matched].sort()).toEqual(listed.map((p) => `${p.depName} in ${p.file}`).sort());
 });
