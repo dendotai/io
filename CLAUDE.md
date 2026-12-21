@@ -4,7 +4,7 @@ Every commit message takes a conventional prefix (`feat:`, `fix:`, `chore:`, …
 
 Feature branches open PRs into `dev`, which squash; `dev` merges into `main` for a release.
 
-Write each paragraph, list item, and comment point on one line.
+In a file in this repo, write each paragraph, list item, and comment point on one line.
 
 A value copied from the Sound menu comes from `docs/sound-menu.md` (ADR 0002); a code constant that holds one names its element there.
 
