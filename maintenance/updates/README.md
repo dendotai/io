@@ -4,11 +4,23 @@ Every version pin in this repo gets an update rule or a reason why it has none. 
 
 ## How updates run
 
-Renovate opens the update PRs. [`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml) runs it every Monday at 03:17 UTC, and **Run workflow** on the workflow's page in the Actions tab starts a run at any time. It runs as a GitHub App: a PR opened with `GITHUB_TOKEN` starts no workflow, so its checks would never run.
+Renovate opens the update PRs. [`.github/workflows/renovate.yml`](../../.github/workflows/renovate.yml) runs it every Monday at 03:17 UTC, and **Run workflow** on the workflow's page in the Actions tab starts a run at any time. It runs as a GitHub App: a PR opened with `GITHUB_TOKEN` starts no workflow, so its checks would never run. A failed run is read at Renovate's debug level with **Re-run jobs** → **Enable debug logging** on the run's page, because the log at the default level does not name a failed lock file update or post-upgrade command.
 
 Each update PR runs every check in [`.github/workflows/test.yml`](../../.github/workflows/test.yml) on the new version, so a green PR shows the bump works for what those checks run. `test.yml` does not run `renovate.yml` or `maintenance.yml`: the next Renovate run is the proof for a pin in `renovate.yml`, and a pin in `maintenance.yml` has no check on an update PR. Nothing merges unattended.
 
 A bump merged into `dev` ships with the next release, so an update PR needs no `fix:` prefix. Every update arrives in one PR a week (`group:all`), the major ones too, so a green PR is one check run and one merge. A PR per major update would change the same `package.json` and `bun.lock` as the weekly PR, so a merge of one would put the others in conflict.
+
+Renovate proposes a version only once it is 5 days old (`minimumReleaseAge`), so malware scanners get time to flag a bad release and npm's 72-hour unpublish window has closed. A `[SECURITY]` update skips the wait, because Renovate's `vulnerabilityAlerts` defaults set `minimumReleaseAge` to null.
+
+Every update PR runs `maintenance/updates/update-intermediate-packages.mjs`, which resolves `bun.lock` and `.github/bun.lock` again, so every intermediate package (one no `package.json` lists) moves to the newest version its parents' ranges allow, and each `package.json` stays as it is. Renovate moves only the packages a `package.json` lists, so without it a security fix for an intermediate package never arrives. An intermediate package waits as long as `minimumReleaseAge` (bun's `--minimum-release-age`); a package a listed parent needs in a younger version gets in too, because bun otherwise fails the install. A fix that only an intermediate package needs arrives at once with **Run workflow**. Renovate runs only the commands that `RENOVATE_ALLOWED_COMMANDS` in `.github/workflows/renovate.yml` matches, so a new task command adds its pattern there.
+
+## An update PR with hand commits
+
+An update that needs a code change gets the fix as commits by hand in the PR's own branch, and the PR merges with them. Renovate stops updating a branch that has a commit by hand ([Renovate's docs](https://docs.renovatebot.com/updating-rebasing/)), so later runs leave the PR as it is until it merges.
+
+- Never tick the checkbox on such a PR: the tick makes Renovate make its commit again and throws the hand commits away.
+- A conflict there is cleared by merging the PR's base branch into the PR's branch by hand.
+- A run that finds no update left for such a branch adds `- abandoned` to the PR's title and leaves the PR open; merge it or close it by hand.
 
 ## An update PR in conflict
 
@@ -19,9 +31,9 @@ A merged PR that changes a `package.json` or its `bun.lock` can put the update P
 | Version pin                                                         | Where                                                                                                    | Update rule                                                                                    |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Swift packages (Sparkle)                                            | `io.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `io.xcodeproj/project.pbxproj` | Two regex rules in `renovate.json`, for any package hosted on GitHub                           |
-| Workflow actions (`uses:`)                                          | `test.yml`, `release.yml`, `renovate.yml`, `dependency-submission.yml`                                   | `helpers:pinGitHubActionDigests`: the full commit SHA and the `# vX.Y.Z` comment move together |
-| `ubuntu-24.04` (`runs-on:`)                                         | `test.yml`, `maintenance.yml`, `renovate.yml`, `dependency-submission.yml`                               | Renovate's `github-actions` manager                                                            |
-| `node-version`                                                      | `test.yml`, `release.yml`, `dependency-submission.yml`, `renovate.yml`                                   | Renovate's `github-actions` manager                                                            |
+| Workflow actions (`uses:`)                                          | every workflow but `maintenance.yml`, and `.github/actions/setup/action.yml`                             | `helpers:pinGitHubActionDigests`: the full commit SHA and the `# vX.Y.Z` comment move together |
+| `ubuntu-26.04` (`runs-on:`)                                         | every workflow but `release.yml`                                                                         | Renovate's `github-actions` manager                                                            |
+| Node (`.node-version`, `node-version`)                              | `.node-version`, `dependency-submission.yml`, `renovate.yml`                                             | Renovate's `nodenv` and `github-actions` managers                                              |
 | `devDependencies`, `packageManager`                                 | `package.json`, `bun.lock`                                                                               | Renovate's `bun` manager, at exact versions (`:pinAllExceptPeerDependencies`)                  |
 | CI tools (`renovate`, `semantic-release`, `@semantic-release/exec`) | `.github/package.json`, `.github/bun.lock`                                                               | Renovate's `bun` manager, at exact versions (`:pinAllExceptPeerDependencies`)                  |
 | Release binaries (SwiftFormat, SwiftLint)                           | `tools.toml`                                                                                             | One regex rule in `renovate.json` with the `github-releases` datasource, for every entry       |
@@ -39,7 +51,7 @@ A merged PR that changes a `package.json` or its `bun.lock` can put the update P
 - **`@semantic-release/*` plugins other than `exec`:** they come with `semantic-release`.
 - **`$schema` in `renovate.json`:** an editor hint, always the newest on purpose.
 - **`latest` in the appcast and download URLs (`io/Info.plist`, `README.md`, `RELEASING.md`):** they point at this repo's own releases, not at something from outside the repo.
-- **Files copied from the project template (`renovate.json`, `.github/workflows/renovate.yml`, `maintenance/updates/`):** copied content with no version string. The template is private, so no rule in this public repo can read it.
+- **Files copied from the project template (`checks/`, `setup/`, `renovate.json`, `.github/workflows/`, `.github/actions/`, `maintenance/updates/`):** copied content with no version string. The template is private, so no rule in this public repo can read it.
 - **`docs/agents/` and the "Agent skills" section of `CLAUDE.md`:** settings for skills installed outside the repo.
 - **Values copied from the Sound menu (`docs/sound-menu.md`):** copied content that follows macOS, measured by hand with the macOS version beside them (ADR 0002). The next measure replaces them.
 
@@ -55,15 +67,17 @@ A security advisory for a pinned version reaches the maintainers as an update PR
 
 These pins are left out of the snapshot, because GitHub keeps no advisories for them:
 
-- **Runner images (`ubuntu-24.04`, `xcode-27`) and the tools on them, Xcode included:** no advisory database lists a runner image.
-- **`node-version`:** Node's own advisories are in no GitHub ecosystem.
+- **Runner images (`ubuntu-26.04`, `xcode-27`) and the tools on them, Xcode included:** no advisory database lists a runner image.
+- **Node (`.node-version`, `node-version` in the workflows):** Node publishes its security releases on nodejs.org, in no GitHub ecosystem.
+- **A pin with no version of its own:** `node-version-file` goes in where its version is.
 - **Sparkle's `minimumVersion` in `project.pbxproj`:** a requirement, not the version in use; `Package.resolved` holds that one.
 
 ## Advisory lists read weekly
 
-Each Monday, and on a run started with **Run workflow**, `dependency-submission` reads each list in `maintenance/updates/advisory-lists.json` (`maintenance/updates/check-advisory-lists.mjs`), takes each pinned version from Renovate's report, and opens one issue per advisory whose version range covers the pinned version. It opens no second issue for an advisory that has one in any state, so a closed issue is the decision on that advisory.
+Each Monday, and on a run started with **Run workflow**, `dependency-submission` reads each list in `maintenance/updates/advisory-lists.json` (`maintenance/updates/check-advisory-lists.mjs`), takes each pinned version from Renovate's report, and opens one `bug` issue per advisory whose version range covers the pinned version, `p0` when critical and `p1` otherwise. An entry names the dependency as Renovate's report does (`depName`) and the repository that publishes its advisories (`repo`, the same as `depName` when left out). It opens no second issue for an advisory that has one in any state, so a closed issue is the decision on that advisory.
 
 - **Sparkle:** read from `repos/sparkle-project/Sparkle/security-advisories` and compared with the version in `Package.resolved`. Some of Sparkle's advisories are in neither GitHub's reviewed database nor OSV. The script compares ranges and ignores the package name, because Sparkle's advisories name the package in three ways (`github.com/sparkle-project/Sparkle`, `sparkle-project/Sparkle`, `Sparkle`).
+- **Bun (`packageManager` in `package.json`):** read from `repos/oven-sh/bun/security-advisories`. Bun publishes its advisories in its own repository, and GitHub's reviewed database holds none of them.
 
 ## One-time GitHub App setup
 
@@ -87,6 +101,7 @@ Renovate keeps no record of the updates it proposed: each run proposes the newes
 
 - **One update in the weekly PR breaks a check:** revert that package in the PR's branch and merge the rest. The next run proposes it again, so a fixed release arrives on its own. Until one ships, add a rule to `renovate.json` that skips the broken version (`"matchPackageNames": ["<name>"], "allowedVersions": "!/^1\\.2\\.3$/"`) so the weekly PR stays green, and delete the rule once a newer release passes.
 - **Closing the weekly PR declines nothing:** the next run opens it again with the same title.
+
 ## A new version pin
 
 A change that adds a kind Renovate does not find on its own adds a rule to `renovate.json` in the same commit, or adds its reason here. The rule for a line a `customManagers` rule reads is in the "Version pins" section of `CLAUDE.md`.
@@ -98,6 +113,6 @@ Renovate skips a line its regex rule cannot match, and a file its ignore presets
 - Every regex finding against the places in `maintenance/updates/renovate-pins.json`, both ways.
 - Every tracked `package.json` with dependencies, and every workflow with a `uses:` line or a versioned `runs-on:`, against the files the `bun` and `github-actions` managers found.
 
-A pin Renovate found that the list lacks opens one PR that adds a line for each such pin (`maintenance/updates/open-pins-pr.mjs`), so the PR needs no edit before it merges; a pin an open PR already adds is skipped. When a rule in `renovate.json` matches a line it should not, fix the rule, then close the PR.
+A pin Renovate found that the list lacks opens one PR that adds a line for each such pin (`maintenance/updates/open-pins-pr.mjs`), so the PR needs no edit before it merges; a pin an open PR already adds joins that PR. When a rule in `renovate.json` matches a line it should not, fix the rule, then close the PR.
 
 A listed pin Renovate no longer finds, or a file a manager skipped, opens one issue, **Renovate missed an expected version pin**, labelled `needs-human`, or comments on it when it is already open, because the fix needs to know whether the change was meant. Fix the rule or the list, then close the issue.

@@ -9,6 +9,18 @@
   "dependencyDashboard": false,
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{controls}}}{{{changelogs}}}{{{configDescription}}}{{{footer}}}",
+  "minimumReleaseAge": "5 days",
+  "packageRules": [
+    {
+      "description": "Every package. The script moves each intermediate package in bun.lock and .github/bun.lock inside its range, because Renovate moves only the packages a package.json lists.",
+      "matchPackageNames": ["*"],
+      "postUpgradeTasks": {
+        "commands": ["bun maintenance/updates/update-intermediate-packages.mjs"],
+        "executionMode": "branch"
+      }
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",

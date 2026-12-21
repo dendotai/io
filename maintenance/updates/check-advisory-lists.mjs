@@ -25,12 +25,12 @@ const pinsOf = (depName) =>
 
 const readers = {
   // A repository's own advisories, the list GitHub shows on its Security tab.
-  github: (depName) =>
-    JSON.parse(gh("api", "--paginate", "--slurp", `repos/${depName}/security-advisories`)).flat(),
+  github: (repo) =>
+    JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/security-advisories`)).flat(),
 };
 
 const lists = JSON.parse(readFileSync("maintenance/updates/advisory-lists.json", "utf8"));
-for (const { depName, source } of lists) {
+for (const { depName, repo = depName, source } of lists) {
   const read = readers[source];
   if (!read)
     fail(
@@ -41,7 +41,7 @@ for (const { depName, source } of lists) {
     fail(
       `The Renovate report holds no version of ${depName}, so its advisories cannot be compared with one.`,
     );
-  for (const advisory of read(depName))
+  for (const advisory of read(repo))
     for (const { version, packageFile } of pins) {
       // GitHub writes a range as `>= 2.2.0, <= 2.9.5`; Bun.semver reads the same range without the comma.
       const affected = (advisory.vulnerabilities ?? []).some(
@@ -87,6 +87,9 @@ for (const { depName, source } of lists) {
           "bug",
           "--label",
           priority,
+          ...(process.env.WORKFLOW_DEFAULT_ASSIGNEE
+            ? ["--assignee", process.env.WORKFLOW_DEFAULT_ASSIGNEE]
+            : []),
           "--body",
           body,
         ).trim(),

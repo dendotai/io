@@ -30,9 +30,29 @@ export const prBody = (pins) =>
     "Merge this PR to accept them. When a rule in `renovate.json` matches a line it should not, fix the rule, then close this PR.",
   ].join("\n");
 
+export const prCreateArgs = ({ repo, base, branch, title, body }) => [
+  "pr",
+  "create",
+  "--repo",
+  repo,
+  "--base",
+  base,
+  "--head",
+  branch,
+  "--title",
+  title,
+  "--body",
+  body,
+  ...(process.env.WORKFLOW_DEFAULT_ASSIGNEE
+    ? ["--assignee", process.env.WORKFLOW_DEFAULT_ASSIGNEE]
+    : []),
+];
+
 if (import.meta.main) {
   const gh = (args, input) => execFileSync("gh", args, { encoding: "utf8", input });
   const { GITHUB_REPOSITORY: repo, GITHUB_REF_NAME: base, GITHUB_SHA: sha } = process.env;
+  // The API names a file from the repo root, which is above this folder when the project sits in a subfolder of its repo.
+  const listPath = `${execFileSync("git", ["rev-parse", "--show-prefix"], { encoding: "utf8" }).trim()}${PINS_LIST}`;
 
   // A second PR would append to the same array and conflict once the first merges, so new pins join the open PR.
   const pr = JSON.parse(
@@ -54,7 +74,12 @@ if (import.meta.main) {
   const prList = pr
     ? JSON.parse(
         Buffer.from(
-          gh(["api", `repos/${repo}/contents/${PINS_LIST}?ref=${pr.headRefName}`, "--jq", ".content"]),
+          gh([
+            "api",
+            `repos/${repo}/contents/${listPath}?ref=${pr.headRefName}`,
+            "--jq",
+            ".content",
+          ]),
           "base64",
         ).toString("utf8"),
       )
@@ -63,13 +88,24 @@ if (import.meta.main) {
   if (!toAdd.length) process.exit(0);
 
   const list = [...prList, ...toAdd];
-  const branch = pr?.headRefName ?? `${BRANCH_PREFIX}${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
+  const branch =
+    pr?.headRefName ??
+    `${BRANCH_PREFIX}${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
   const title = "chore: list the version pins Renovate found";
   const listed = new Set(baseList.map(pinPlace));
   const body = prBody(list.filter((p) => !listed.has(pinPlace(p))));
 
   if (!pr)
-    gh(["api", "-X", "POST", `repos/${repo}/git/refs`, "-f", `ref=refs/heads/${branch}`, "-f", `sha=${sha}`]);
+    gh([
+      "api",
+      "-X",
+      "POST",
+      `repos/${repo}/git/refs`,
+      "-f",
+      `ref=refs/heads/${branch}`,
+      "-f",
+      `sha=${sha}`,
+    ]);
   // A commit made through the API is signed as the app, and `dev` requires signed commits; a `git push` from a workflow is unsigned.
   const commit = {
     query:
@@ -82,7 +118,7 @@ if (import.meta.main) {
         fileChanges: {
           additions: [
             {
-              path: PINS_LIST,
+              path: listPath,
               contents: Buffer.from(`${JSON.stringify(list, null, 2)}\n`).toString("base64"),
             },
           ],
@@ -95,23 +131,7 @@ if (import.meta.main) {
     if (pr) {
       gh(["pr", "edit", String(pr.number), "--repo", repo, "--body", body]);
       console.log(pr.url);
-    } else
-      console.log(
-        gh([
-          "pr",
-          "create",
-          "--repo",
-          repo,
-          "--base",
-          base,
-          "--head",
-          branch,
-          "--title",
-          title,
-          "--body",
-          body,
-        ]).trim(),
-      );
+    } else console.log(gh(prCreateArgs({ repo, base, branch, title, body })).trim());
   } catch (err) {
     // The next run looks only for open PRs, so a branch with no PR would stay forever.
     if (!pr) gh(["api", "-X", "DELETE", `repos/${repo}/git/refs/heads/${branch}`]);

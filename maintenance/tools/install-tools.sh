@@ -44,5 +44,5 @@ while read -r name repo version file; do
     ln -sfn "../$name/$version/$name" "$tools/bin/$name"
 done <<<"$entries"
 
-# The commands in maintenance/code-style/ compare this copy with tools.toml to see that a pin moved since the last install.
+# The scripts in maintenance/code-style/ compare this copy with tools.toml to see that a pin moved since the last install.
 cp "$root/tools.toml" "$tools/tools.toml"

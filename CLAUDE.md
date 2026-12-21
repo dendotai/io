@@ -1,8 +1,8 @@
 ## Conventions
 
-Every commit message takes a conventional prefix (`feat:`, `fix:`, `chore:`, …). `bun install` turns on `.githooks/commit-msg`, which rejects a message the `commitlint` job would fail.
+Every commit message takes a conventional prefix (`feat:`, `fix:`, `chore:`, …). The prefixes set the release version when `dev` merges into `main` (`RELEASING.md`).
 
-Feature branches open PRs into `dev`; `dev` merges into `main` for a release.
+Feature branches open PRs into `dev`, which squash; `dev` merges into `main` for a release.
 
 Write each paragraph, list item, and comment point on one line.
 
@@ -12,9 +12,41 @@ A comparison of a Debug build's icon with the Sound icon first hides the Debug m
 
 A check that opens the panel, picks, or hides a device in a Debug build uses the `defaults` keys in `io/Debug/DebugActions.swift`, because on macOS 27 the menu bar icon has no window and no Accessibility element while the panel is closed.
 
+A gap a change would leave goes to the user as a question: fix it now, open an issue, or accept it. For a gap only a rare case reaches, the question recommends accept, because a fix adds code to maintain for a case almost no one reaches. Only an accepted one goes into `docs/limitations.md`, with the reason why it is accepted.
+
+## Layout
+
+A directory holds all the files of one subject, whatever their kind (scripts, tests, data), with its doc as the directory's `README.md`. A file a tool reads at a fixed path (`renovate.json`, `.github/workflows/`) stays there, and the subject's `README.md` links to it.
+
+| Path               | What it is                                                                 |
+| ------------------ | -------------------------------------------------------------------------- |
+| `io/`, `Packages/` | the app and its Swift packages                                             |
+| `scripts/`         | the app's build, for a pull request and for a release                      |
+| `checks/`          | where and when each change is checked: `githooks/`, `lint/`, `ci/`         |
+| `maintenance/`     | keeps the project current: `code-style/`, `tools/`, `updates/`, `patches/` |
+| `setup/`           | sets the GitHub repository up once                                         |
+
+A new top-level directory with tests adds itself to the `test:root` script in `package.json`, or its tests never run.
+
+## Comments
+
+A comment earns its place by adding something the code can't say itself: a reason, a constraint, a deliberate divergence. One that restates the code, or a reason already plain from the code, is left out.
+
+## Commands
+
+Document every `package.json` script in the nearest README: one line on what it does.
+
+A program a `package.json` script runs is a devDependency of the project or a tool in `tools.toml`, never a global install, because a global one runs whatever version the machine has.
+
+A script stays only where no agent is there to run its step: a CI job, a scheduled workflow, a git hook, a Claude Code hook, or a `package.json` lifecycle script starts it. A step an agent runs in a chat is a line in the nearest README, run with commands that already exist.
+
+## Git hooks
+
+`bun install` turns the hooks in `.githooks/` on. Never pass `--no-verify`: fix what the hook reports. A hook runs only a check that takes seconds, because it stops every commit or push for that long. A new fast check goes into the `githook:*` script of the hook it fits in `package.json`. How the hooks work is in `checks/githooks/README.md`, and which check runs when is in `checks/README.md`.
+
 ## Version pins
 
-A change that adds, moves, renames or reshapes a line a `customManagers` rule in `renovate.json` reads updates `renovate.json` and `maintenance/updates/renovate-pins.json` in the same commit, because Renovate skips a version pin it cannot find and reports no error. The `dependency-submission` workflow, on each push to `dev`, opens a `needs-human` issue when Renovate missed one. What counts as a version pin, and the ones with no update rule, are in `maintenance/updates/README.md`.
+A change that adds, moves, renames or reshapes a line a `customManagers` rule in `renovate.json` reads updates `renovate.json` and `maintenance/updates/renovate-pins.json` in the same commit, because Renovate skips a version pin it cannot find and reports no error. `maintenance/updates/check-renovate.test.mjs` fails when the two disagree, and the `dependency-submission` workflow, on each push to `dev`, opens a `needs-human` issue when Renovate missed one. What counts as a version pin, and the ones with no update rule, are in `maintenance/updates/README.md`.
 
 ## Agent skills
 
