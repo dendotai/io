@@ -1,6 +1,6 @@
 # Checks
 
-Where and when each change is checked: before a commit or a push (git hooks), in the root scripts (`lint`), and in CI. Each directory here has its own `README.md`. A check about one subject lives in the directory of that subject: the Swift checks are in [`maintenance/code-style/`](../maintenance/code-style/README.md), and the scripts and hooks only call them.
+Where and when each change is checked: before a commit or a push (git hooks), in the root scripts (`lint`), and in CI. Each directory here has its own `README.md`. The Swift checks are in [`maintenance/code-style/`](../maintenance/code-style/README.md), and the scripts and hooks only call them.
 
 ## Where each check runs
 

@@ -2,13 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-const ROOT = join(import.meta.dir, "../..");
+const ROOT = join(import.meta.dirname, "../..");
 const readPackage = (dir) => JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
 const ROOT_PACKAGE = readPackage(ROOT);
 
-// Every workspace glob in the root `package.json` is `<folder>/*`; the repo has none today.
+// Every workspace glob in the root `package.json` is `<folder>/*`; a project of one package has none.
 const WORKSPACES = (ROOT_PACKAGE.workspaces ?? [])
   .map((glob) => join(ROOT, glob.replace(/\/\*$/, "")))
+  .filter(existsSync)
   .flatMap((parent) => readdirSync(parent).map((name) => join(parent, name)))
   .filter((dir) => existsSync(join(dir, "package.json")))
   .map((dir) => ({ folder: basename(dir), ...readPackage(dir) }));
@@ -59,6 +60,40 @@ describe("test jobs", () => {
   });
 });
 
+describe("e2e jobs", () => {
+  // With no `e2e.yml`, a workspace that has a suite still fails the test below.
+  const e2eCommands = existsSync(join(WORKFLOWS, "e2e.yml"))
+    ? Object.values(workflow("e2e.yml").jobs).flatMap(commands)
+    : [];
+
+  // No job runs the root `e2e` script, so an e2e suite with no job of its own never runs in CI. A suite is an `e2e` script that does more than call other `e2e` scripts.
+  for (const workspace of WORKSPACES) {
+    const suites = Object.entries(workspace.scripts ?? {}).filter(
+      ([script, command]) =>
+        /^e2e(:|$)/.test(script) &&
+        !command.split("&&").every((part) => /^bun run e2e\S*$/.test(part.trim())),
+    );
+    for (const [script] of suites) {
+      // A step may add arguments after the script, as `web-browser-chromium` adds `--pass-with-no-tests` on a promotion run.
+      test(`a job runs \`${script}\` of ${workspace.name}`, () => {
+        const run = `${workspace.folder}: bun run ${script}`;
+        expect(
+          e2eCommands.filter((line) => line === run || line.startsWith(`${run} `)),
+        ).not.toEqual([]);
+      });
+    }
+  }
+
+  test("each `bun run` step names a script of the workspace it runs in", () => {
+    const wrong = e2eCommands.filter((line) => {
+      const [folder, script] = bunRun(line);
+      const workspace = WORKSPACES.find((candidate) => candidate.folder === folder);
+      return script && !workspace?.scripts?.[script];
+    });
+    expect(wrong).toEqual([]);
+  });
+});
+
 // A job with no limit runs for GitHub's six hours when a step hangs.
 describe("time limits", () => {
   for (const file of readdirSync(WORKFLOWS)) {
@@ -85,9 +120,21 @@ for (const job of ["commitlint", "lint"]) {
   });
 }
 
+// A deployment is named in full by whoever runs it, so `deploy` never runs `deploy:dev`.
+const RUN_BY_NAME = ["deploy"];
+// WebKit runs only in its own CI job, on a PR into main, so `e2e:browser` runs Chromium alone.
+const RUN_ONLY_IN_CI = ["e2e:browser:webkit"];
+// A person runs these and waits at the screen, so no parent script may reach them.
+const INTERACTIVE = /:(ui|watch|debug)$/;
+
 describe("script trees", () => {
   for (const { name, scripts = {} } of [ROOT_PACKAGE, ...WORKSPACES]) {
-    const checked = Object.keys(scripts);
+    const checked = Object.keys(scripts).filter(
+      (script) =>
+        !RUN_BY_NAME.includes(script.split(":")[0]) &&
+        !RUN_ONLY_IN_CI.includes(script) &&
+        !INTERACTIVE.test(script),
+    );
     const parentOf = (script) => {
       const parent = script.slice(0, Math.max(script.lastIndexOf(":"), 0));
       return !parent || scripts[parent] ? parent : parentOf(parent);
