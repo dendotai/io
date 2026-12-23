@@ -18,13 +18,15 @@ A gap a change would leave goes to the user as a question: fix it now, open an i
 
 A directory holds all the files of one subject, whatever their kind (scripts, tests, data), with its doc as the directory's `README.md`. A file a tool reads at a fixed path (`renovate.json`, `.github/workflows/`) stays there, and the subject's `README.md` links to it.
 
-| Path               | What it is                                                                 |
-| ------------------ | -------------------------------------------------------------------------- |
-| `io/`, `Packages/` | the app and its Swift packages                                             |
-| `scripts/`         | the app's build, for a pull request and for a release                      |
-| `checks/`          | where and when each change is checked: `githooks/`, `lint/`, `ci/`         |
-| `maintenance/`     | keeps the project current: `code-style/`, `tools/`, `updates/`, `patches/` |
-| `setup/`           | sets the GitHub repository up once                                         |
+A file often fits more than one directory. One that exists stays where it is, because a move breaks each path that names it, and a move is proposed to the owner with what it gains.
+
+| Path               | What it is                                                         |
+| ------------------ | ------------------------------------------------------------------ |
+| `io/`, `Packages/` | the app and its Swift packages                                     |
+| `scripts/`         | the app's build, for a pull request and for a release              |
+| `checks/`          | where and when each change is checked: `githooks/`, `lint/`, `ci/` |
+| `maintenance/`     | keeps the project current: `code-style/`, `tools/`, `updates/`     |
+| `setup/`           | sets the GitHub repository up once                                 |
 
 A new top-level directory with tests adds itself to the `test:root` script in `package.json`, or its tests never run.
 

@@ -26,6 +26,10 @@ An update that needs a code change gets the fix as commits by hand in the PR's o
 
 A merged PR that changes a `package.json` or its `bun.lock` can put the update PR in conflict. Tick the checkbox at the end of the update PR's description ("If you want to rebase/retry this PR, check this box"). The tick starts the `renovate` workflow, and Renovate makes the updates again from the newest `dev`: one new commit in place of the old one. `dev` stays as it is.
 
+## `bun.lock` is never edited by hand
+
+Deleting a line of `bun.lock` makes Bun ignore the whole file and resolve every package again, so a change meant for one package moves all of them. Bun changes the file: `bun add --exact <name>@<version>`, `bun remove <name>`, or `bun install` after an edit of a `package.json`.
+
 ## Version pins with an update rule
 
 | Version pin                                                         | Where                                                                                                    | Update rule                                                                                    |
@@ -66,7 +70,6 @@ A security advisory for a pinned version reaches the maintainers as an update PR
 ### One-time repository setup for advisories
 
 - Turn on the dependency graph and Dependabot alerts, because the submission API refuses a snapshot while they are off: `bun setup/github-repo-settings.mjs` turns them on ([setup/README.md](../../setup/README.md#repo-settings)).
-- Create the labels the advisory issues take, when the repository lacks them: `gh label create p0 --description "Critical"`, `gh label create p1 --description "High"`, and `gh label create bug`.
 
 ## Version pins with no advisory source
 
