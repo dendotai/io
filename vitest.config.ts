@@ -10,6 +10,5 @@ export default defineConfig({
       source: DIRECTORIES.map((directory) => `${directory}/**/*.{mjs,ts}`),
     }),
     include: DIRECTORIES.map((directory) => `${directory}/**/*.test.mjs`),
-    testTimeout: 20_000,
   },
 });
