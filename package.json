@@ -2,11 +2,12 @@
   "name": "io",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
     "check": "bun run lint && maintenance/code-style/format-swift.sh --check && bun run test",
     "test": "bun run test:root && bun run test:swift",
-    "test:root": "bun test --parallel --timeout 20000 ./checks/ ./maintenance/ ./setup/",
+    "test:root": "vitest run --coverage",
     "test:swift": "swift test --package-path Packages/Priority",
     "lint": "bun run lint:biome && bun run lint:swift",
     "lint:biome": "biome check .",
@@ -22,7 +23,11 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
-    "@commitlint/config-conventional": "21.3.0"
+    "@commitlint/config-conventional": "21.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "semver": "7.8.6",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "release": {
     "branches": [
