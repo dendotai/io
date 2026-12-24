@@ -20,15 +20,15 @@ A directory holds all the files of one subject, whatever their kind (scripts, te
 
 A file often fits more than one directory. One that exists stays where it is, because a move breaks each path that names it, and a move is proposed to the owner with what it gains.
 
-| Path               | What it is                                                         |
-| ------------------ | ------------------------------------------------------------------ |
-| `io/`, `Packages/` | the app and its Swift packages                                     |
-| `scripts/`         | the app's build, for a pull request and for a release              |
-| `checks/`          | where and when each change is checked: `githooks/`, `lint/`, `ci/` |
-| `maintenance/`     | keeps the project current: `code-style/`, `tools/`, `updates/`     |
-| `setup/`           | sets the GitHub repository up once                                 |
+| Path               | What it is                                                                   |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `io/`, `Packages/` | the app and its Swift packages                                               |
+| `scripts/`         | the app's build, for a pull request and for a release                        |
+| `checks/`          | where and when each change is checked: `githooks/`, `lint/`, `ci/`, `tests/` |
+| `maintenance/`     | keeps the project current: `code-style/`, `tools/`, `updates/`               |
+| `setup/`           | sets the GitHub repository up once                                           |
 
-A new top-level directory with tests adds itself to the `test:root` script in `package.json`, or its tests never run.
+A new top-level directory with JavaScript adds itself to `DIRECTORIES` in the root `vitest.config.ts`, or its tests never run.
 
 ## Comments
 
@@ -36,9 +36,11 @@ A comment earns its place by adding something the code can't say itself: a reaso
 
 ## Tests
 
+Unit tests of the scripts run 100% of the code: every line, function and branch. `bun run test` fails on a line no test runs, and `checks/tests/README.md` says what to do then. A test states a behaviour someone relies on, because a test that only runs the code hides that nothing checks it.
+
 Fixture people are `Ada` / `ada@example.com`: reuse that identity wherever a test needs a named user.
 
-A test run uses parallelism: first where it costs nothing (a flag, a config option, such as `--parallel` on `bun test` in `test:root`), then through changes in order of increasing cost.
+A test run uses parallelism: first where it costs nothing (a flag, a config option), then through changes in order of increasing cost.
 
 ## Commands
 
