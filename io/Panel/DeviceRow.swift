@@ -1,7 +1,7 @@
 import Priority
 import SwiftUI
 
-/// What a drag on a device row reports. The drag itself is drawn by `DragLayer`, in a window over the open menu (ADR 0001).
+/// What a drag on a device row reports. The drag itself is drawn by `DragLayer`, in one menu item that stands in for the rows of the section (ADR 0001).
 struct RowDragActions {
     let changed: (_ device: Device, _ direction: Direction, _ translation: CGFloat) -> Void
     let released: () -> Void
