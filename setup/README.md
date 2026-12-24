@@ -4,7 +4,7 @@ What is set up once per repository.
 
 ## Repo settings
 
-`github-repo-settings.mjs` sets the GitHub repo settings the project needs, from `github-repo-settings.json`. It needs `gh` signed in as a repo admin, and a rerun changes only what differs:
+`github-repo-settings.mjs` sets the GitHub repo settings the project needs, from `github-repo-settings.json`. It needs `gh` signed in as a repo admin, and a rerun changes only what differs. Script, because a wrong setting shows no error:
 
 ```bash
 bun setup/github-repo-settings.mjs           # set the settings on the repo of this directory
@@ -15,7 +15,7 @@ It sets:
 
 - The merge rules, through the repo settings and two rulesets: a feature PR squashes into `dev`, so each lands as one commit titled with the PR title, and a release PR takes a merge commit into `main`, because semantic-release reads each commit it brings.
 - Wiki and Projects off: docs live in the repo's files, and work lives in issues.
-- Dependabot alerts on, with the dependency graph: the `dependency-submission` workflow fails on each push to `dev` while they are off, because GitHub refuses its snapshot ([maintenance/updates/README.md](../maintenance/updates/README.md#security-advisories)).
+- Dependabot alerts and the dependency graph on: the `dependency-submission` workflow fails on each push to `dev` while either is off, because GitHub refuses its snapshot ([maintenance/updates/README.md](../maintenance/updates/README.md#security-advisories)). The alerts can be on while the graph is off, so the script checks each. When the graph stays off after the script's call, it prints the repo's Advanced Security settings page, where the "Dependency graph" switch turns it on.
 - Dependabot security-fix PRs off: the weekly Renovate run opens the security PRs.
 - Required pinning of actions to a full-length commit SHA, so a workflow that names an action by a tag does not run.
 - The branches that may deploy to the GitHub environments: `prod` takes runs from `main` alone, so a run on another branch reads none of its secrets. An environment the repo does not have is not created.
