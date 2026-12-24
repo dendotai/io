@@ -12,3 +12,6 @@ node_modules/
 
 # Claude Code worktree checkouts, one per agent session
 .claude/worktrees/
+
+# the console logs and page snapshots of the Playwright MCP
+.playwright-mcp/

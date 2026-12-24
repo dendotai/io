@@ -50,7 +50,9 @@ A script stays only where no agent is there to run its step: a CI job, a schedul
 
 ## Git hooks
 
-`bun install` turns the hooks in `.githooks/` on. Never pass `--no-verify`: fix what the hook reports. A hook runs only a check that takes seconds, because it stops every commit or push for that long. A new fast check goes into the `githook:*` script of the hook it fits in `package.json`. How the hooks work is in `checks/githooks/README.md`, and which check runs when is in `checks/README.md`.
+In a fresh clone, run `bun install` before the first commit, because the `prepare` script turns the hooks in `.githooks/` on at install, and a commit before it is checked only in CI.
+
+Never pass `--no-verify`: fix what the hook reports. A hook runs only a check that takes seconds, because it stops every commit or push for that long. A new fast check goes into the `githook:*` script of the hook it fits in `package.json`. How the hooks work is in `checks/githooks/README.md`, and which check runs when is in `checks/README.md`.
 
 ## Version pins
 
