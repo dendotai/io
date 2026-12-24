@@ -5,7 +5,7 @@ How the engineering skills consume this repo's domain documentation.
 ## Before exploring, read these
 
 - **`GLOSSARY.md`** at the repo root.
-- **`docs/adr/`**: read the ADRs that touch the area you're about to work in.
+- **`docs/adr/`**: read the ADRs that touch the area you're about to work in. When to write one, and its format, are in `docs/adr/README.md`.
 
 If a file doesn't exist, proceed silently. The `/domain-modeling` skill creates them when terms or decisions get resolved.
 
