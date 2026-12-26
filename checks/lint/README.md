@@ -1,9 +1,10 @@
 # Lint
 
-The root `lint` script in [`package.json`](../../package.json) runs three checks:
+The root `lint` script in [`package.json`](../../package.json) runs four checks:
 
 - `bun run lint:biome`: Biome on the JavaScript, JSON and Markdown files, with the rules in [`biome.json`](../../biome.json). It checks their format too.
 - `bun run lint:comments`: `wrapped-comments.mjs` on the comments of the JavaScript and TypeScript files ("Wrapped comments" below).
+- `bun run lint:workflows`: zizmor on the workflow files ("Workflow files" below).
 - `bun run lint:swift`: SwiftLint on the Swift files ([`maintenance/code-style/README.md`](../../maintenance/code-style/README.md)).
 
 `bun run format` rewrites the files in place, with `format:biome`, `format:comments` and `format:swift` for one of the three.
@@ -48,3 +49,18 @@ A Biome warning fails lint too (`--error-on-warnings`), because a warning that p
 - A file with a syntax error is skipped, and Biome reports the error.
 
 `wrapped-comments.test.mjs` holds each of these cases and runs the script in a scratch git repo.
+
+## Workflow files
+
+[zizmor](https://docs.zizmor.sh) checks the files in `.github/workflows/` and `.github/actions/` for security faults: a permission no job needs, a token that can do more than its step, a git login that later steps can read. GitHub's CodeQL check, which the repo setting runs on each PR, misses most of them. zizmor is a tool of `tools.toml` ([maintenance/tools/README.md](../../maintenance/tools/README.md)), and a run needs no network once it is installed. A new version can bring a new audit, so an update PR can fail here; the fix goes into that PR as a commit by hand.
+
+A finding of any severity fails. Most have one fix:
+
+- `artipacked`: `persist-credentials: false` on the checkout. No job needs git's login: the repo is public, so a `git fetch` works without it, and semantic-release puts `GITHUB_TOKEN` into the address it pushes the tag to.
+- `self-repository`: a local action is `$/.github/actions/setup`, not `./.github/actions/setup`. It needs GitHub's runner 2.336.0 or newer.
+- `excessive-permissions`: `permissions: {}` on the workflow, and each job lists its own.
+- `github-app`: the step that makes an app token lists each permission as a `permission-<name>` input. The app must hold each one, or the step fails.
+
+A false alarm is excused at the end of its line: `# zizmor: ignore[<audit>] <reason>`. There is no `zizmor.yml`: an ignore there is far from its line, and an empty one stops zizmor.
+
+`bun run lint:workflows ../other/.github` checks another directory too.

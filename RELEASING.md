@@ -5,7 +5,7 @@ A release is a `dev` → `main` pull request. Its merge builds, signs, and notar
 ## The flow
 
 - Feature pull requests squash into `dev`, so each lands as one commit titled with the PR title. The `commitlint` job in `.github/workflows/commits.yml` checks that each of their commits, and the PR title, has a conventional prefix (`feat:`, `fix:`, `chore:`, …). It does not run on the release pull request, whose commits passed it on their way into `dev`.
-- Release only when `dev` holds a change users get.
+- Release only when `dev` holds a change users get, and no open issue has the label `blocks-release` ([docs/agents/triage-labels.md](docs/agents/triage-labels.md#the-label-blocks-release)): the `release-blockers` check of the release pull request is red while one is open.
 - To release, open a **draft** pull request from `dev` into `main` titled `Release TBD`, with a `## What's Changed` list of the commits it brings.
 - Read the docs against it: `README.md` and every file in `docs/` except `docs/adr/`. Check them against the commits in `## What's Changed` and against the version the PR's `semantic-release-dry-run` job logs (`The next release version is 0.5.0`). Push each fix to `dev`, where it joins the pull request, then mark it ready.
 - Merge it with a **merge commit**. A squash merge turns the pull request title into the one commit semantic-release reads, and `Release TBD` carries no prefix.
