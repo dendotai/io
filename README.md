@@ -33,7 +33,7 @@ curl -fsSL https://github.com/dendotai/io/releases/latest/download/io.zip -o /tm
 
 Run `bun install` once after a clone or in a new worktree. It installs commitlint and Biome, and turns on the git hooks in `.githooks/`: the commit message check, the lint before a commit, and the tests before a push ([`checks/`](checks/README.md)).
 
-`bun run format` formats every file, and `bun run lint` checks them; a warning in Swift code fails it. `maintenance/code-style/format-swift.sh --check` lists the Swift files that need formatting. The Swift tools download on the first run ([`maintenance/code-style/`](maintenance/code-style/README.md)). `bun run test` runs the tests, and `bun run check` runs every check a git hook runs.
+`bun run format` formats every file and joins each JavaScript or TypeScript comment point wrapped over several lines, and `bun run lint` checks them; a warning fails it. `maintenance/code-style/format-swift.sh --check` lists the Swift files that need formatting. The Swift tools download on the first run ([`maintenance/code-style/`](maintenance/code-style/README.md)). `bun run test` runs the tests, and `bun run check` runs every check a git hook runs.
 
 ## License
 

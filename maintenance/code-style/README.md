@@ -9,7 +9,7 @@ SwiftFormat keeps the Swift code in one style, and SwiftLint reports likely bugs
 | `bun run lint:swift`   | `lint-swift.sh`           | `lint-swift`        |
 |                        | `analyze-swift.sh`        | `build`             |
 
-`bun run format` and `bun run lint` run Biome on the other files too ([`checks/lint/README.md`](../../checks/lint/README.md)). The scripts use no bun, so CI runs them on the `xcode-27` runner with no bun setup step, and a flag in a script reaches the Mac and CI alike.
+`bun run format` and `bun run lint` run Biome and the wrapped-comment check on the other files too ([`checks/lint/README.md`](../../checks/lint/README.md)). The scripts use no bun, so CI runs them on the `xcode-27` runner with no bun setup step, and a flag in a script reaches the Mac and CI alike.
 
 ## SwiftFormat (`.swiftformat`)
 

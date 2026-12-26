@@ -26,3 +26,5 @@ jobs:
       - run: bun install --frozen-lockfile
 
       - run: bun run lint:biome
+
+      - run: bun run lint:comments
