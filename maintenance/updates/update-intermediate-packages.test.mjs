@@ -13,8 +13,8 @@ import { dirname, join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
 import {
-  allListedPackages,
   blockedPackages,
+  packagesPinnedExactly,
   releaseAgeSeconds,
 } from "./update-intermediate-packages.mjs";
 
@@ -47,16 +47,17 @@ describe("update-intermediate-packages", () => {
     expect(() => releaseAgeSeconds("soon")).toThrow("minimumReleaseAge");
   });
 
-  test("names each package a workspace lists, once", () => {
+  test("names each package that every workspace lists at an exact version, once", () => {
     const lock = `{
       "lockfileVersion": 1,
       "workspaces": {
         "": { "name": "root", "devDependencies": { "lucide-react": "1.84.0", "@den-ai/muxa": "1.0.0" } },
-        "apps/web": { "name": "web", "dependencies": { "lucide-react": "1.84.0" }, "peerDependencies": { "react": "*" } },
+        "apps/web": { "name": "web", "dependencies": { "lucide-react": "1.84.0", "next-themes": "^0.4.6", "react": "19.3.1" }, "peerDependencies": { "react": "*" } },
+        "apps/mobile": { "name": "mobile", "dependencies": { "expo": "~57.0.28", "zod": "4.1.0 || 5.0.0", "vite": "8.0.0-beta.1" } },
       },
       "packages": { "shell-quote": ["shell-quote@1.9.0", "", {}, ""] },
     }`;
-    expect(allListedPackages(lock)).toEqual(["@den-ai/muxa", "lucide-react", "react"]);
+    expect(packagesPinnedExactly(lock)).toEqual(["@den-ai/muxa", "lucide-react", "vite"]);
   });
 
   test("names each package the wait blocked, so a listed package that needs a newer one still installs", () => {
@@ -95,7 +96,7 @@ const oldLock = `{
 }
 `;
 
-function run({ files, from = ".", bun = fakeBun, env = {} }) {
+function run({ files, lock = oldLock, from = ".", bun = fakeBun, env = {} }) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "update-intermediate-packages-test-")));
   const write = (path, text) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -103,7 +104,7 @@ function run({ files, from = ".", bun = fakeBun, env = {} }) {
   };
   write("renovate.json", JSON.stringify({ minimumReleaseAge: "5 days" }));
   write("bun.log", "");
-  for (const path of files) write(path, oldLock);
+  for (const path of files) write(path, lock);
   mkdirSync(join(dir, from), { recursive: true });
   mkdirSync(join(dir, "bin"));
   if (bun) {
@@ -139,7 +140,7 @@ const install = (folder, excludes = "left-pad") =>
   `${folder} install --ignore-scripts --minimum-release-age=432000 --minimum-release-age-excludes=${excludes}`;
 
 describe("update-intermediate-packages, run on a project", () => {
-  // A Renovate rule can start the script from a package's folder.
+  // A Renovate rule can run its tasks from a package's folder.
   test("resolves bun.lock and .github/bun.lock again from nothing, with Renovate's wait on every package no package.json lists, also when started from a workspace", () => {
     expect(run({ files: ["bun.lock", ".github/bun.lock"], from: "packages/api" })).toEqual({
       status: 0,
@@ -147,6 +148,14 @@ describe("update-intermediate-packages, run on a project", () => {
       installs: [install("<project>"), install("<project>/.github")],
       locks: ["new\n", "new\n"],
     });
+  });
+
+  test("keeps the wait on a listed package with a range, because bun picks its version", () => {
+    const lock = oldLock.replace(
+      '"left-pad": "1.3.0" }',
+      '"left-pad": "1.3.0", "next-themes": "^0.4.6" }',
+    );
+    expect(run({ files: ["bun.lock"], lock }).installs).toEqual([install("<project>")]);
   });
 
   test("lets a package in younger than the wait when a listed package needs it, and says so", () => {
@@ -168,6 +177,12 @@ describe("update-intermediate-packages, run on a project", () => {
     expect(result.output).toContain(message);
     expect(result.installs).toHaveLength(1);
     expect(result.locks).toEqual([oldLock]);
+  });
+
+  // Node stops a program past 1 MiB of output, unless the call takes any length.
+  test("an install that prints over 1 MiB still gives its lockfile", () => {
+    const bun = fakeBun.replace("echo new", "head -c 1100000 /dev/zero | tr '\\0' x >&2\necho new");
+    expect(run({ files: ["bun.lock"], bun })).toMatchObject({ status: 0, locks: ["new\n"] });
   });
 
   test("fails, with the reason, and puts bun.lock back when bun does not start", () => {

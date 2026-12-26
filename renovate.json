@@ -9,7 +9,7 @@
   "dependencyDashboard": false,
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
-  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{controls}}}{{{changelogs}}}{{{configDescription}}}{{{footer}}}",
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{controls}}}{{{changelogs}}}",
   "minimumReleaseAge": "5 days",
   "packageRules": [
     {
@@ -18,6 +18,18 @@
       "postUpgradeTasks": {
         "commands": ["bun maintenance/updates/update-intermediate-packages.mjs"],
         "executionMode": "branch"
+      }
+    },
+    {
+      "description": "A Biome release can format or sort the same code another way, and no code passes `lint` under both versions, so the PR that bumps Biome brings the new form. bun install comes first, because the command runs the installed Biome. These commands replace the rule above for Biome, so its script runs first here too. A new lint rule still fails the PR, because its fix is a code decision.",
+      "matchPackageNames": ["@biomejs/biome"],
+      "postUpgradeTasks": {
+        "commands": [
+          "bun maintenance/updates/update-intermediate-packages.mjs",
+          "bun install --frozen-lockfile",
+          "bunx biome check --write --linter-enabled=false ."
+        ],
+        "executionMode": "update"
       }
     }
   ],
