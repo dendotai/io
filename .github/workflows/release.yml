@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release
   # Runs queue: semantic-release pushes the tag before it writes the GitHub release, and a cancel between the two leaves a tag with no release.
@@ -21,6 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # semantic-release reads every tag and commit since the last release
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -31,7 +36,7 @@ jobs:
 
       - run: bun install --frozen-lockfile --cwd .github
 
-      # Its prepare step runs scripts/build-release.sh before the tag, so a failed build publishes nothing. RELEASING.md has the flow.
+      # Its prepare step runs scripts/build-release.sh before the tag, so a failed build publishes nothing. RELEASING.md has the flow. It pushes the tag to an address that holds GITHUB_TOKEN, so the checkout keeps no login.
       - name: Release
         run: .github/node_modules/.bin/semantic-release
         env:

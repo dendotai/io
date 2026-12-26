@@ -14,5 +14,9 @@
   {
     "file": "tools.toml",
     "depName": "realm/SwiftLint"
+  },
+  {
+    "file": "tools.toml",
+    "depName": "zizmorcore/zizmor"
   }
 ]

@@ -136,6 +136,11 @@
       "name": "tracking",
       "color": "BFD4F2",
       "description": "Spec split into child tickets; not grabbable; closes when children close"
+    },
+    {
+      "name": "blocks-release",
+      "color": "B60205",
+      "description": "While open, the release-blockers job fails each PR from dev into main"
     }
   ]
 }
