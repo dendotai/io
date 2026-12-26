@@ -4,8 +4,6 @@ Every commit message takes a conventional prefix (`feat:`, `fix:`, `chore:`, …
 
 Feature branches open PRs into `dev`, which squash; `dev` merges into `main` for a release.
 
-In a file in this repo, write each paragraph, list item, and comment point on one line.
-
 A value copied from the Sound menu comes from `docs/sound-menu.md` (ADR 0002); a code constant that holds one names its element there.
 
 A comparison of a Debug build's icon with the Sound icon first hides the Debug mark with `defaults write ai.den.io hideDebugMark -bool true`; `defaults delete ai.den.io hideDebugMark` shows it again.
@@ -30,9 +28,33 @@ A file often fits more than one directory. One that exists stays where it is, be
 
 A new top-level directory with JavaScript adds itself to `DIRECTORIES` in the root `vitest.config.ts`, or its tests never run.
 
+## Code layout
+
+These rules decide how code is grouped into modules and what guards a module's inside; implementation and review judge code by them, so their judgements match. The reasons are in [ADR 0004](docs/adr/0004-code-layout-and-file-names.md).
+
+- A module that fits in one file stays a file; what it does not export is its inside.
+- A JavaScript or TypeScript module that spans several files is a directory whose `index.ts` is its interface. Outside the directory, a file imports only the directory, never a file inside it.
+- A directory with no `index.ts` only groups files, and its files are imported one by one: `checks/tests/`, `maintenance/updates/`.
+- An import cycle is fixed at its misplaced edge, in this order: a function that sits in the wrong module moves to the module whose job it does; otherwise the caller that imports both passes it into the lower-level module; otherwise the module splits along its two concerns.
+- A test outside a module imports only its `index.ts`; a test of an inner part lives in the module's directory. A test that a test at the interface already covers is deleted.
+- An export added to an `index.ts` only so a test can reach it is a fault: the test moves into the directory.
+- A Swift module that spans several files is its own SwiftPM target, as `Packages/Priority` is; a directory under `io/` only groups files.
+
+Lint fails on an import cycle, and on an import past the `index.ts` of a directory that `biome.json` names. A new directory with an `index.ts` gets its name there in the same change (`checks/lint/README.md`, "Imports").
+
+## File names
+
+A JavaScript or TypeScript file is kebab-case, `needs-human.mjs`, and its test is `needs-human.test.mjs`; lint fails on another form. A Swift file is PascalCase, `StatusItemController.swift`, which lint does not check.
+
+A rename that changes only capitals is a `git mv`, because a Mac does not see it as a change.
+
 ## Comments
 
 A comment earns its place by adding something the code can't say itself: a reason, a constraint, a deliberate divergence. One that restates the code, or a reason already plain from the code, is left out.
+
+## Line breaks
+
+In a file in this repo, write each paragraph, list item, and comment point on one line; the editor soft-wraps, and no tool in this repo wraps text. Line breaks go between paragraphs, list items, table rows, code blocks, separate comment points, and directive lines (`biome-ignore`, `swiftlint:disable`, `@ts-expect-error`, JSDoc `@` tags). For comments in JavaScript and TypeScript, lint fails on a wrapped point and `bun run format` joins it (`checks/lint/README.md`, "Wrapped comments"). Nothing checks Swift comments or Markdown.
 
 ## Tests
 
