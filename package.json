@@ -12,7 +12,7 @@
     "lint": "bun run lint:biome && bun run lint:comments && bun run lint:workflows && bun run lint:swift",
     "lint:biome": "biome check --error-on-warnings .",
     "lint:comments": "bun checks/lint/wrapped-comments.mjs",
-    "lint:workflows": "(cmp -s tools.toml .tools/tools.toml || maintenance/tools/install-tools.sh) && .tools/bin/zizmor --quiet --offline .",
+    "lint:workflows": "(cmp -s tools.toml .tools/zizmor/tools.toml || maintenance/tools/install-tools.sh zizmor) && .tools/bin/zizmor --quiet --offline .",
     "lint:swift": "maintenance/code-style/lint-swift.sh",
     "format": "bun run format:biome && bun run format:comments && bun run format:swift",
     "format:biome": "biome format --write .",
