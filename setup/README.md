@@ -22,6 +22,10 @@ It sets:
 - The labels the workflows use ([docs/agents/triage-labels.md](../docs/agents/triage-labels.md)).
 - Secret scanning with push protection, private vulnerability reporting, and CodeQL default setup, which scans the JavaScript and the workflows, not the Swift code ([docs/limitations.md](../docs/limitations.md)). A made-up secret in test code raises no alert, because [`.github/secret_scanning.yml`](../.github/secret_scanning.yml) keeps scanning off test source files.
 
+It also lets only collaborators open issues and pull requests, because a coding agent reads those texts and can take an order hidden in one for a real one. A stranger still reports a security fault through private vulnerability reporting, and can still comment on an open issue.
+
+The repo adds no `SECURITY.md`: its security policy is the organization's, in [dendotai/.github](https://github.com/dendotai/.github), and GitHub shows it under the Security tab of each repo of the organization that has no `SECURITY.md` of its own. The policy sends a reporter to the private vulnerability reporting form.
+
 It reports an About box with no description or topics, and never writes them: they are filled once by hand, with `gh repo edit`.
 
 One step has no API: on the repo page, open the gear next to About and untick Packages and Deployments. It is done once, in a browser signed in as a repo admin.
