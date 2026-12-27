@@ -6,7 +6,7 @@ Where and when each change is checked: before a commit or a push (git hooks), in
 
 This table is the one map of every check and the moment it runs. A PR that adds a check or moves one changes its row here; the files in the last column hold the reasons.
 
-A git hook takes a check that runs in seconds, and the PR's CI takes the rest.
+A git hook takes a check that runs in seconds, and the PR's CI takes the rest. A push skips the checks that exactly this code already passed ([githooks/README.md](githooks/README.md)).
 
 | Check                                                                                                                   | Git hook     | Claude, before `gh pr create`             | PR into `dev`                 | PR into `main`       | Set in                                                                                                              |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------- | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
