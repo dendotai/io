@@ -24,11 +24,11 @@
     "githook:pre-push": "bun run test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@vitest/coverage-v8": "5.1.2",
-    "oxc-parser": "0.163.0",
+    "oxc-parser": "0.164.0",
     "semver": "7.8.6",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
